@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mon Assistant du Soir</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #2b5cb7;
+            --success: #2ecc71;
+            --accent: #e67e22;
+            --text: #2c3e50;
+            --muted: #7f8c8d;
+            --border: #dcdde1;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        /* Grille des matières */
+        .grid-subjects {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .btn-subject {
+            background: #f8f9fa;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text);
+            text-align: center;
+        }
+
+        .btn-subject.selected {
+            background: #e1f5fe;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: scale(0.98);
+        }
+
+        /* Inputs zone libre */
+        .custom-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .btn-add {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Checklists */
+        .check-item {
+            display: flex;
+            align-items: center;
+            background: #f8f9fa;
+            border: 2px solid var(--border);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+
+        .check-item.checked {
+            border-color: var(--success);
+            background: #e8f8f5;
+        }
+
+        .check-item input[type="checkbox"] {
+            margin-right: 15px;
+            transform: scale(1.4);
+            accent-color: var(--success);
+        }
+
+        /* Switch Oui/Non */
+        .switch-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 2px solid var(--border);
+        }
+
+        .switch-label {
+            font-weight: 600;
+        }
+
+        .btn-group-toggle {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-toggle {
+            padding: 8px 16px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-toggle.active-yes {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .btn-toggle.active-no {
+            background: var(--muted);
+            color: white;
+            border-color: var(--muted);
+        }
+
+        /* Boutons de navigation */
+        .btn-nav {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            box-shadow: 0 4px 6px rgba(43, 92, 183, 0.2);
+        }
+
+        .btn-nav:disabled {
+            background: #b2bec3;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .btn-back {
+            background: transparent;
+            color: var(--muted);
+            border: none;
+            width: 100%;
+            text-align: center;
+            margin-top: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* Écran final */
+        .contract-box {
+            background: #fdfefe;
+            border: 3px dashed var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .btn-whatsapp {
+            background: #25D366;
+            color: white;
+            box-shadow: 0 4px 6px rgba(37, 211, 102, 0.2);
+        }
+
+        .btn-copy {
+            background: #34495e;
+            color: white;
+            box-shadow: 0 4px 6px rgba(52, 73, 94, 0.2);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📝 Mon Assistant du Soir</h1>
+    <div class="subtitle" id="current-date"></div>
+
+    <!-- ÉTAPE 1 : CHOIX DES MATIÈRES -->
+    <div id="step-1" class="step active">
+        <h3>Quelles matières as-tu pour demain ?</h3>
+        <div class="grid-subjects" id="subjects-container"></div>
+        
+        <div class="custom-input-group">
+            <input type="text" id="custom-subject-input" placeholder="Autre matière ou devoir...">
+            <button class="btn-add" onclick="addCustomSubject()">+</button>
+        </div>
+
+        <button class="btn-nav" id="btn-goto-step2" onclick="goToStep2()">Je passe aux devoirs</button>
+    </div>
+
+    <!-- ÉTAPE 2 : LES DEVOIRS -->
+    <div id="step-2" class="step">
+        <h3>Fais tes devoirs et coche quand c'est fait :</h3>
+        <div id="homework-list"></div>
+        
+        <button class="btn-nav" id="btn-goto-step3" onclick="goToStep3()" disabled>Devoirs finis, je fais mon sac !</button>
+        <button class="btn-back" onclick="backToStep1()">⬅ J'ai oublié une matière</button>
+    </div>
+
+    <!-- ÉTAPE 3 : CARTABLE ET SIGNATURES -->
+    <div id="step-3" class="step">
+        <h3>Le contrôle du cartable :</h3>
+        
+        <div id="bag-dynamic-list"></div>
+
+        <label class="check-item" onclick="toggleCheckbox('bag-fixed-1')">
+            <input type="checkbox" id="bag-fixed-1" onchange="checkStep3Ready()"> J'ai rangé ma trousse et mon agenda
+        </label>
+        <label class="check-item" onclick="toggleCheckbox('bag-fixed-2')">
+            <input type="checkbox" id="bag-fixed-2" onchange="checkStep3Ready()"> J'ai mis ma gourde (ou mon goûter)
+        </label>
+
+        <div class="switch-container">
+            <span class="switch-label">Y a-t-il des signatures ou des mots ce soir ?</span>
+            <div class="btn-group-toggle">
+                <button class="btn-toggle" id="toggle-yes" onclick="setSignatureRequired(true)">OUI</button>
+                <button class="btn-toggle" id="toggle-no" onclick="setSignatureRequired(false)">NON</button>
+            </div>
+        </div>
+
+        <div id="signature-row" style="display: none;">
+            <label class="check-item" onclick="toggleCheckbox('bag-sig')">
+                <input type="checkbox" id="bag-sig" onchange="checkStep3Ready()"> Papa ou Maman a signé mon document
+            </label>
+        </div>
+
+        <button class="btn-nav" id="btn-goto-step4" onclick="goToStep4()" disabled>Tout est prêt, je signe mon contrat</button>
+        <button class="btn-back" onclick="backToStep2()">⬅ Revenir aux devoirs</button>
+    </div>
+
+    <!-- ÉTAPE 4 : SIGNATURE FINALE ET ENVOI -->
+    <div id="step-4" class="step">
+        <h3 style="text-align: center; color: var(--success);">🏆 Contrat Rempli !</h3>
+        <p style="text-align: center; font-size: 0.95rem;">Voici ton rapport de la soirée. Envoie-le pour valider ton contrat :</p>
+        
+        <div class="contract-box" id="contract-preview"></div>
+
+        <button class="btn-nav btn-whatsapp" onclick="sendWhatsApp()">🚀 Envoyer sur WhatsApp</button>
+        <button class="btn-nav btn-copy" onclick="copyToClipboard()">📋 Copier le texte (Secours)</button>
+    </div>
+</div>
+
+<div class="toast" id="toast-msg">Texte copié !</div>
+
+<script>
+    // Configuration des matières initiales
+    const defaultSubjects = [
+        "Français", "Méthodologie", "Vie de classe", "SVT", 
+        "Musique", "Anglais", "Maths", "Physique-Chimie", 
+        "EPS", "Histoire-Géographie", "Arts-Plastiques", "DST", "Pastorale"
+    ];
+
+    let selectedSubjects = new Set();
+    let signatureRequired = null;
+
+    // Afficher la date du jour correctement formatée
+    const options = { weekday: 'long', day: 'numeric', month: 'long' };
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('fr-FR', options);
+
+    // Initialisation de la grille des matières
+    const container = document.getElementById('subjects-container');
+    defaultSubjects.forEach(subject => {
+        createSubjectButton(subject);
+    });
+
+    function createSubjectButton(name) {
+        const btn = document.createElement('button');
+        btn.className = 'btn-subject';
+        btn.innerText = name;
+        btn.onclick = () => toggleSubject(btn, name);
+        container.appendChild(btn);
+    }
+
+    function toggleSubject(button, name) {
+        if (selectedSubjects.has(name)) {
+            selectedSubjects.delete(name);
+            button.classList.remove('selected');
+        } else {
+            selectedSubjects.add(name);
+            button.classList.add('selected');
+        }
+    }
+
+    function addCustomSubject() {
+        const input = document.getElementById('custom-subject-input');
+        const value = input.value.trim();
+        if (value) {
+            selectedSubjects.add(value);
+            createSubjectButton(value);
+            // Sélectionner automatiquement le bouton fraîchement créé
+            const buttons = container.getElementsByClassName('btn-subject');
+            buttons[buttons.length - 1].classList.add('selected');
+            input.value = '';
+        }
+    }
+
+    // Gestion du clic sur le texte pour cocher la ligne entière
+    function toggleCheckbox(id) {
+        const cb = document.getElementById(id);
+        if (event.target.tagName !== 'INPUT') {
+            cb.checked = !cb.checked;
+            // Déclencher manuellement l'événement change
+            cb.dispatchEvent(new Event('change'));
+        }
+        const label = cb.closest('.check-item');
+        if (cb.checked) label.classList.add('checked');
+        else label.classList.remove('checked');
+    }
+
+    // ÉCRAN 1 -> ÉCRAN 2
+    function goToStep2() {
+        if (selectedSubjects.size === 0) {
+            alert("Sélectionne au moins une matière ou activité pour continuer !");
+            return;
+        }
+        
+        const listContainer = document.getElementById('homework-list');
+        listContainer.innerHTML = '';
+
+        selectedSubjects.forEach(subj => {
+            listContainer.innerHTML += `
+                <label class="check-item" onclick="toggleCheckbox('hw-${subj}')">
+                    <input type="checkbox" id="hw-${subj}" class="hw-checkbox" onchange="checkStep2Ready()"> Devoirs faits en : ${subj}
+                </label>
+            `;
+        });
+
+        switchStep(1, 2);
+    }
+
+    function backToStep1() {
+        switchStep(2, 1);
+    }
+
+    function checkStep2Ready() {
+        const total = document.querySelectorAll('.hw-checkbox').length;
+        const checked = document.querySelectorAll('.hw-checkbox:checked').length;
+        document.getElementById('btn-goto-step3').disabled = (total !== checked);
+    }
+
+    // ÉCRAN 2 -> ÉCRAN 3
+    function goToStep3() {
+        const dynamicBagContainer = document.getElementById('bag-dynamic-list');
+        dynamicBagContainer.innerHTML = '';
+
+        selectedSubjects.forEach(subj => {
+            if(subj !== "DST" && subj !== "Méthodologie" && subj !== "Vie de classe") { 
+                dynamicBagContainer.innerHTML += `
+                    <label class="check-item" onclick="toggleCheckbox('bag-${subj}')">
+                        <input type="checkbox" id="bag-${subj}" class="bag-checkbox" onchange="checkStep3Ready()"> J'ai mis mon cahier/livre de : ${subj}
+                    </label>
+                `;
+            }
+        });
+
+        switchStep(2, 3);
+        checkStep3Ready();
+    }
+
+    function backToStep2() {
+        switchStep(3, 2);
+    }
+
+    function setSignatureRequired(value) {
+        signatureRequired = value;
+        const row = document.getElementById('signature-row');
+        const btnYes = document.getElementById('toggle-yes');
+        const btnNo = document.getElementById('toggle-no');
+
+        if (value) {
+            row.style.display = 'block';
+            btnYes.className = 'btn-toggle active-yes';
+            btnNo.className = 'btn-toggle';
+        } else {
+            row.style.display = 'none';
+            document.getElementById('bag-sig').checked = false;
+            btnYes.className = 'btn-toggle';
+            btnNo.className = 'btn-toggle active-no';
+        }
+        checkStep3Ready();
+    }
+
+    function checkStep3Ready() {
+        const dynamicChecked = Array.from(document.querySelectorAll('.bag-checkbox')).every(cb => cb.checked);
+        const fixed1 = document.getElementById('bag-fixed-1').checked;
+        const fixed2 = document.getElementById('bag-fixed-2').checked;
+        
+        let sigCondition = false;
+        if (signatureRequired === false) sigCondition = true;
+        if (signatureRequired === true && document.getElementById('bag-sig').checked) sigCondition = true;
+
+        const isReady = dynamicChecked && fixed1 && fixed2 && sigCondition;
+        document.getElementById('btn-goto-step4').disabled = !isReady;
+    }
+
+    // ÉCRAN 3 -> ÉCRAN 4 (Génération du message)
+    function generateMessage() {
+        const dateStr = new Date().toLocaleDateString('fr-FR', options);
+        const subjectsList = Array.from(selectedSubjects).join(', ');
+        
+        let sigText = "❌ Rien à faire signer ce soir";
+        if (signatureRequired === true) {
+            sigText = "✅ Fait et signé par Papa ou Maman";
+        }
+
+        return `📝 *CONTRAT DEVOIRS REUSSI*\n` +
+               `*Date :* ${dateStr}\n\n` +
+               `✅ *Devoirs faits en :* ${subjectsList}\n` +
+               `✅ *Sac préparé :* Affaires rangées et prêtes pour demain\n` +
+               `✍️ *Signatures :* ${sigText}\n\n` +
+               `*Déclaré fait et validé avec succès par Barthélemy.*`;
+    }
+
+    function goToStep4() {
+        const text = generateMessage();
+        document.getElementById('contract-preview').innerText = text;
+        switchStep(3, 4);
+    }
+
+    // Actions finales
+    function sendWhatsApp() {
+        const text = generateMessage();
+        const encodedText = encodeURIComponent(text);
+        // Utilisation de l'API web/mobile universelle de WhatsApp
+        window.open(`https://api.whatsapp.com/send?text=${encodedText}`, '_blank');
+    }
+
+    function copyToClipboard() {
+        const text = generateMessage();
+        navigator.clipboard.writeText(text).then(() => {
+            const toast = document.getElementById('toast-msg');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        });
+    }
+
+    // Utilitaire de navigation entre écrans
+    function switchStep(from, to) {
+        document.getElementById(`step-${from}`).classList.remove('active');
+        document.getElementById(`step-${to}`).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+</script>
+
+</body>
+</html>
